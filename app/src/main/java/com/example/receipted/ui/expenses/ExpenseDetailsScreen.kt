@@ -6,13 +6,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 
 @Composable
-fun ExpenseDetailsScreen(
-    onBack: () -> Unit,
-    onAddEditExpenseClick: () -> Unit
-) {
+fun ExpenseDetailsScreen(expenseId: Int, onEditClick: () -> Unit, onDeleted: () -> Unit) {
     Column {
-        Text("Expense Details")
-        Button(onClick = onBack) { Text("Back") }
-        Button(onClick = onAddEditExpenseClick) { Text("Edit") }
+        Text("Expense details (id = $expenseId)")
+        Button(onClick = onEditClick) { Text("Edit") }
+        Button(onClick = onDeleted) { Text("Delete") }
     }
 }

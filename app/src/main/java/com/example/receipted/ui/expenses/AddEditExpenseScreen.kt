@@ -6,9 +6,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 
 @Composable
-fun AddEditExpenseScreen(onCancel: () -> Unit) {
+fun AddEditExpenseScreen(expenseId: Int?, onScanClick: () -> Unit, onDone: () -> Unit) {
     Column {
-        Text("Add / Edit Expense")
-        Button(onClick = onCancel) { Text("Back") }
+        Text(if (expenseId == null) "Add expense" else "Edit expense (id = $expenseId)")
+        Button(onClick = onScanClick) { Text("Scan receipt") }
+        Button(onClick = onDone) { Text("Save") }
     }
 }

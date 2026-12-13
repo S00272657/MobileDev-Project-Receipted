@@ -6,17 +6,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 
 @Composable
-fun HomeScreen(
-    onAddClick: () -> Unit,
-    onSettingsClick: () -> Unit,
-    onExpenseDetailsClick: () -> Unit,
-    onExpensesClick: () -> Unit
-) {
+fun HomeScreen(onAddClick: () -> Unit, onExpenseClick: (Int) -> Unit) {
     Column {
-        Text("Home")
-        Button(onClick = onAddClick) { Text("Add expense") }
-        Button(onClick = onExpensesClick) { Text("Expenses") }
-        Button(onClick = onExpenseDetailsClick) { Text("Expense Details") }
-        Button(onClick = onSettingsClick) { Text("Settings") }
+        Text("Dashboard")
+        Button(onClick = onAddClick) { Text("+ Add expense") }
+        Button(onClick = { onExpenseClick(1) }) { Text("Open test expense (id 1)") }
     }
 }

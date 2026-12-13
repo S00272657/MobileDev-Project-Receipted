@@ -3,26 +3,79 @@ package com.example.receipted
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.receipted.ui.components.ReceiptedBottomBar
+import com.example.receipted.ui.components.ReceiptedTopBar
 import com.example.receipted.ui.expenses.AddEditExpenseScreen
 import com.example.receipted.ui.expenses.ExpenseDetailsScreen
 import com.example.receipted.ui.expenses.ExpensesScreen
 import com.example.receipted.ui.home.HomeScreen
+import com.example.receipted.ui.recurring.AddEditRecurringScreen
 import com.example.receipted.ui.recurring.RecurringScreen
+import com.example.receipted.ui.scan.ScanScreen
 import com.example.receipted.ui.settings.SettingsScreen
 
-
-enum class ReceiptedScreen {
-    Home, Expenses, ExpenseDetails, AddEditExpense, Recurring, Settings
+// Every screen in the app, the title is shown in the top bar.
+enum class ReceiptedScreen(val title: String) {
+    Home("Receipted"),
+    Expenses("Expenses"),
+    ExpenseDetails("Expense"),
+    AddExpense("Add expense"),
+    EditExpense("Edit expense"),
+    Recurring("Bills & Subscriptions"),
+    AddRecurring("Add recurring payment"),
+    EditRecurring("Edit recurring payment"),
+    Scan("Scan receipt"),
+    Settings("Settings")
 }
+
+// the bottom bar only shows on these three screens.
+private val bottomBarScreens = setOf(
+    ReceiptedScreen.Home, ReceiptedScreen.Expenses, ReceiptedScreen.Recurring
+)
 
 @Composable
 fun ReceiptedApp(navController: NavHostController = rememberNavController()) {
-    Scaffold { innerPadding ->
+    // work out which screen is showing. routes with an id look like "ExpenseDetails/{expenseId}"
+    // so cut everything after the / to get the enum name back.
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentScreen = ReceiptedScreen.valueOf(
+        backStackEntry?.destination?.route?.substringBefore("/") ?: ReceiptedScreen.Home.name
+    )
+
+    Scaffold(
+        topBar = {
+            ReceiptedTopBar(
+                title = currentScreen.title,
+                canNavigateBack = currentScreen !in bottomBarScreens,
+                showSettings = currentScreen == ReceiptedScreen.Home,
+                onBack = { navController.navigateUp() },
+                onSettingsClick = { navController.navigate(ReceiptedScreen.Settings.name) }
+            )
+        },
+        bottomBar = {
+            //show only on certain screens (home/expenses/recurring)
+            if (currentScreen in bottomBarScreens) {
+                ReceiptedBottomBar(
+                    currentRoute = currentScreen.name,
+                    onTabClick = { screen ->
+                        // go back to home first so tabs don't pile up on the back stack
+                        navController.popBackStack(ReceiptedScreen.Home.name, inclusive = false)
+                        //if home wasnt picked, navigate to what was picked
+                        if (screen != ReceiptedScreen.Home) navController.navigate(screen.name)
+                    }
+                )
+            }
+        }
+    ) { innerPadding ->
         NavHost(
             navController = navController,
             startDestination = ReceiptedScreen.Home.name,
@@ -30,31 +83,72 @@ fun ReceiptedApp(navController: NavHostController = rememberNavController()) {
         ) {
             composable(ReceiptedScreen.Home.name) {
                 HomeScreen(
-                    onAddClick = { navController.navigate(ReceiptedScreen.AddEditExpense.name) },
-                    onExpensesClick = { navController.navigate(ReceiptedScreen.Expenses.name) },
-                    onExpenseDetailsClick = { navController.navigate(ReceiptedScreen.ExpenseDetails.name) },
-                    onSettingsClick = { navController.navigate(ReceiptedScreen.Settings.name) }
+                    onAddClick = { navController.navigate(ReceiptedScreen.AddExpense.name) },
+                    onExpenseClick = { id -> navController.navigate("${ReceiptedScreen.ExpenseDetails.name}/$id") }
                 )
             }
             composable(ReceiptedScreen.Expenses.name) {
-                ExpensesScreen(onBack = { navController.navigateUp() })
+                ExpensesScreen(
+                    onAddClick = { navController.navigate(ReceiptedScreen.AddExpense.name) },
+                    onExpenseClick = { id -> navController.navigate("${ReceiptedScreen.ExpenseDetails.name}/$id") }
+                )
             }
-            composable(ReceiptedScreen.AddEditExpense.name) {
-                AddEditExpenseScreen(onCancel = { navController.navigateUp() })
-            }
-            composable(ReceiptedScreen.ExpenseDetails.name) {
+            composable(
+                route = "${ReceiptedScreen.ExpenseDetails.name}/{expenseId}",
+                arguments = listOf(navArgument("expenseId") { type = NavType.IntType })
+            ) { entry ->
+                val expenseId = entry.arguments?.getInt("expenseId") ?: 0
                 ExpenseDetailsScreen(
-                    onBack = { navController.navigateUp() },
-                    onAddEditExpenseClick = { navController.navigate(ReceiptedScreen.AddEditExpense.name) }
+                    expenseId = expenseId,
+                    onEditClick = { navController.navigate("${ReceiptedScreen.EditExpense.name}/$expenseId") },
+                    onDeleted = { navController.navigateUp() }
+                )
+            }
+            // Add and Edit use the same screen: no id means "add", an id means "edit".
+            composable(ReceiptedScreen.AddExpense.name) {
+                AddEditExpenseScreen(
+                    expenseId = null,
+                    onScanClick = { navController.navigate(ReceiptedScreen.Scan.name) },
+                    onDone = { navController.navigateUp() }
+                )
+            }
+            composable(
+                route = "${ReceiptedScreen.EditExpense.name}/{expenseId}",
+                arguments = listOf(navArgument("expenseId") { type = NavType.IntType })
+            ) { entry ->
+                AddEditExpenseScreen(
+                    expenseId = entry.arguments?.getInt("expenseId"),
+                    onScanClick = { navController.navigate(ReceiptedScreen.Scan.name) },
+                    onDone = { navController.navigateUp() }
                 )
             }
             composable(ReceiptedScreen.Recurring.name) {
-                RecurringScreen(onBack = { navController.navigateUp() })
+                RecurringScreen(
+                    onAddClick = { navController.navigate(ReceiptedScreen.AddRecurring.name) },
+                    onItemClick = { id -> navController.navigate("${ReceiptedScreen.EditRecurring.name}/$id") }
+                )
+            }
+            composable(ReceiptedScreen.AddRecurring.name) {
+                AddEditRecurringScreen(
+                    recurringId = null,
+                    onDone = { navController.navigateUp() }
+                )
+            }
+            composable(
+                route = "${ReceiptedScreen.EditRecurring.name}/{recurringId}",
+                arguments = listOf(navArgument("recurringId") { type = NavType.IntType })
+            ) { entry ->
+                AddEditRecurringScreen(
+                    recurringId = entry.arguments?.getInt("recurringId"),
+                    onDone = { navController.navigateUp() }
+                )
+            }
+            composable(ReceiptedScreen.Scan.name) {
+                ScanScreen(onPhotoUsed = { navController.navigateUp() })
             }
             composable(ReceiptedScreen.Settings.name) {
-                SettingsScreen(onBack = { navController.navigateUp() })
+                SettingsScreen()
             }
-
         }
     }
 }

@@ -6,9 +6,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 
 @Composable
-fun RecurringScreen(onBack: () -> Unit) {
+fun RecurringScreen(onAddClick: () -> Unit, onItemClick: (Int) -> Unit) {
     Column {
-        Text("Recurring")
-        Button(onClick = onBack) { Text("Cancel") }
+        Text("Bills & Subscriptions")
+        Button(onClick = onAddClick) { Text("+ Add recurring") }
+        Button(onClick = { onItemClick(1) }) { Text("Open test bill (id 1)") }
     }
 }
