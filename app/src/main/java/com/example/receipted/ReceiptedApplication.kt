@@ -1,0 +1,14 @@
+package com.example.receipted
+
+import android.app.Application
+import com.example.receipted.data.AppContainer
+import com.example.receipted.data.AppDataContainer
+
+class ReceiptedApplication : Application() {
+    lateinit var container: AppContainer
+
+    override fun onCreate() {
+        super.onCreate()
+        container = AppDataContainer(this)
+    }
+}
