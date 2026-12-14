@@ -22,7 +22,7 @@ interface ExpenseDao {
     fun getAll(): Flow<List<Expense>>
 
     @Query("SELECT * FROM expenses WHERE id = :id")
-    fun getById(id: Int): Flow<Expense>
+    fun getById(id: Int): Flow<Expense?>
 
     @Query("SELECT * FROM expenses WHERE date BETWEEN :startDay AND :endDay ORDER BY date DESC, id DESC")
     fun getBetween(startDay: Long, endDay: Long): Flow<List<Expense>>

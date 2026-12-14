@@ -101,7 +101,6 @@ fun ReceiptedApp(navController: NavHostController = rememberNavController()) {
             ) { entry ->
                 val expenseId = entry.arguments?.getInt("expenseId") ?: 0
                 ExpenseDetailsScreen(
-                    expenseId = expenseId,
                     onEditClick = { navController.navigate("${ReceiptedScreen.EditExpense.name}/$expenseId") },
                     onDeleted = { navController.navigateUp() }
                 )

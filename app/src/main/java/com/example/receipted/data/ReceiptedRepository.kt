@@ -14,7 +14,7 @@ interface ReceiptedRepository {
     // Expenses
     fun getAllExpenses(): Flow<List<Expense>>
     fun getExpensesBetween(startDay: Long, endDay: Long): Flow<List<Expense>>
-    fun getExpense(id: Int): Flow<Expense>
+    fun getExpense(id: Int): Flow<Expense?>
     suspend fun insertExpense(expense: Expense): Long
     suspend fun updateExpense(expense: Expense)
     suspend fun deleteExpense(expense: Expense)
