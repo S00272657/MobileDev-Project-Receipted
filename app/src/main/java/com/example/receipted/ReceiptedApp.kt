@@ -1,5 +1,6 @@
 package com.example.receipted
 
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -50,6 +51,7 @@ fun ReceiptedApp(navController: NavHostController = rememberNavController()) {
     val currentScreen = ReceiptedScreen.valueOf(
         backStackEntry?.destination?.route?.substringBefore("/") ?: ReceiptedScreen.Home.name
     )
+    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
     Scaffold(
         topBar = {
@@ -57,7 +59,7 @@ fun ReceiptedApp(navController: NavHostController = rememberNavController()) {
                 title = currentScreen.title,
                 canNavigateBack = currentScreen !in bottomBarScreens,
                 showSettings = currentScreen == ReceiptedScreen.Home,
-                onBack = { navController.navigateUp() },
+                onBack = { backDispatcher?.onBackPressed() },
                 onSettingsClick = { navController.navigate(ReceiptedScreen.Settings.name) }
             )
         },
@@ -104,10 +106,9 @@ fun ReceiptedApp(navController: NavHostController = rememberNavController()) {
                     onDeleted = { navController.navigateUp() }
                 )
             }
-            // Add and Edit use the same screen: no id means "add", an id means "edit".
+            // add and edit use the same screen: no id means "add", an id means "edit".
             composable(ReceiptedScreen.AddExpense.name) {
                 AddEditExpenseScreen(
-                    expenseId = null,
                     onScanClick = { navController.navigate(ReceiptedScreen.Scan.name) },
                     onDone = { navController.navigateUp() }
                 )
@@ -117,7 +118,6 @@ fun ReceiptedApp(navController: NavHostController = rememberNavController()) {
                 arguments = listOf(navArgument("expenseId") { type = NavType.IntType })
             ) { entry ->
                 AddEditExpenseScreen(
-                    expenseId = entry.arguments?.getInt("expenseId"),
                     onScanClick = { navController.navigate(ReceiptedScreen.Scan.name) },
                     onDone = { navController.navigateUp() }
                 )

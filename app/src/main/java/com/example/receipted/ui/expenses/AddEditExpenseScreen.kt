@@ -1,15 +1,144 @@
 package com.example.receipted.ui.expenses
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.receipted.ui.AppViewModelProvider
+import com.example.receipted.ui.components.CategoryDropdown
+import com.example.receipted.ui.components.DatePickerField
+import kotlinx.coroutines.launch
 
 @Composable
-fun AddEditExpenseScreen(expenseId: Int?, onScanClick: () -> Unit, onDone: () -> Unit) {
-    Column {
-        Text(if (expenseId == null) "Add expense" else "Edit expense (id = $expenseId)")
-        Button(onClick = onScanClick) { Text("Scan receipt") }
-        Button(onClick = onDone) { Text("Save") }
+fun AddEditExpenseScreen(
+    onScanClick: () -> Unit,
+    onDone: () -> Unit,
+    viewModel: AddEditExpenseViewModel = viewModel(factory = AppViewModelProvider.Factory)
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val errors = uiState.errors
+    val coroutineScope = rememberCoroutineScope()
+    var showDiscardDialog by remember { mutableStateOf(false) }
+
+    // back button (and the top bar arrow) ask first if there are unsaved changes
+    BackHandler(enabled = uiState.hasChanges) { showDiscardDialog = true }
+
+    // only show errors once the user has started filling the form in
+    fun shown(error: String?) = if (uiState.hasChanges) error else null
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        OutlinedTextField(
+            value = uiState.title,
+            onValueChange = viewModel::updateTitle,
+            label = { Text("Title") },
+            isError = shown(errors.title) != null,
+            supportingText = shown(errors.title)?.let { { Text(it) } },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = uiState.amount,
+            onValueChange = viewModel::updateAmount,
+            label = { Text("Amount") },
+            prefix = { Text("€") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            isError = shown(errors.amount) != null,
+            supportingText = shown(errors.amount)?.let { { Text(it) } },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        CategoryDropdown(
+            categories = uiState.categories,
+            selectedId = uiState.categoryId,
+            onSelect = viewModel::updateCategory,
+            errorText = shown(errors.category),
+            modifier = Modifier.fillMaxWidth()
+        )
+        DatePickerField(
+            label = "Date",
+            date = uiState.date,
+            onDateChange = viewModel::updateDate,
+            errorText = errors.date,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = uiState.note,
+            onValueChange = viewModel::updateNote,
+            label = { Text("Note (optional)") },
+            modifier = Modifier.fillMaxWidth()
+        )
+        DatePickerField(
+            label = "Warranty end date (optional)",
+            date = uiState.warrantyEndDate,
+            onDateChange = viewModel::updateWarranty,
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (uiState.warrantyEndDate != null) {
+            TextButton(onClick = { viewModel.updateWarranty(null) }) { Text("Remove warranty date") }
+        }
+
+        OutlinedButton(onClick = onScanClick, modifier = Modifier.fillMaxWidth()) {
+            Text("Scan receipt")
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(
+                onClick = { if (uiState.hasChanges) showDiscardDialog = true else onDone() },
+                modifier = Modifier.weight(1f)
+            ) { Text("Cancel") }
+            Button(
+                onClick = {
+                    coroutineScope.launch {
+                        viewModel.saveExpense()
+                        onDone()
+                    }
+                },
+                enabled = uiState.canSave,
+                modifier = Modifier.weight(1f)
+            ) { Text("Save") }
+        }
+    }
+
+    if (showDiscardDialog) {
+        AlertDialog(
+            onDismissRequest = { showDiscardDialog = false },
+            title = { Text("Discard changes?") },
+            text = { Text("Your changes to this expense won't be saved.") },
+            confirmButton = {
+                TextButton(onClick = { showDiscardDialog = false; onDone() }) { Text("Discard") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardDialog = false }) { Text("Keep editing") }
+            }
+        )
     }
 }
