@@ -50,8 +50,7 @@ data class RecurringUiState(
                 // put it in the bills or subscriptions category (or the first category if that one was renamed)
                 val categories = repository.getAllCategories().first()
                 val categoryName = if (payment.type == RecurringType.Bill) "Bills" else "Subscriptions"
-                val category = categories.find { it.name == categoryName } ?: categories.firstOrNull() ?: return@launch
-
+                val category = categories.find { it.name == categoryName } ?: return@launch
                 val paidExpense = Expense(
                     title = payment.name,
                     amountCents = payment.amountCents,

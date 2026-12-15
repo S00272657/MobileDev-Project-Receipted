@@ -11,6 +11,7 @@ import com.example.receipted.ui.expenses.ExpensesViewModel
 import com.example.receipted.ui.home.HomeViewModel
 import com.example.receipted.ui.recurring.AddEditRecurringViewModel
 import com.example.receipted.ui.recurring.RecurringViewModel
+import com.example.receipted.ui.settings.SettingsViewModel
 
 object AppViewModelProvider {
     val Factory = viewModelFactory {
@@ -49,6 +50,10 @@ object AppViewModelProvider {
         initializer {
             val app = this[AndroidViewModelFactory.APPLICATION_KEY] as ReceiptedApplication
             HomeViewModel(app.container.repository)
+        }
+        initializer {
+            val app = this[AndroidViewModelFactory.APPLICATION_KEY] as ReceiptedApplication
+            SettingsViewModel(app.container.repository)
         }
     }
 }
