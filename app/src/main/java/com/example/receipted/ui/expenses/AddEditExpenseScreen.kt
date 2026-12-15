@@ -47,7 +47,9 @@ fun AddEditExpenseScreen(
     BackHandler(enabled = uiState.hasChanges) { showDiscardDialog = true }
 
     // only show errors once the user has started filling the form in
-    fun shown(error: String?) = if (uiState.hasChanges) error else null
+    val titleError = if (uiState.hasChanges) errors.title else null
+    val amountError = if (uiState.hasChanges) errors.amount else null
+    val categoryError = if (uiState.hasChanges) errors.category else null
 
     Column(
         modifier = Modifier
@@ -60,8 +62,8 @@ fun AddEditExpenseScreen(
             value = uiState.title,
             onValueChange = viewModel::updateTitle,
             label = { Text("Title") },
-            isError = shown(errors.title) != null,
-            supportingText = shown(errors.title)?.let { { Text(it) } },
+            isError = titleError != null,
+            supportingText = titleError?.let { { Text(it) } },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -71,8 +73,8 @@ fun AddEditExpenseScreen(
             label = { Text("Amount") },
             prefix = { Text("€") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            isError = shown(errors.amount) != null,
-            supportingText = shown(errors.amount)?.let { { Text(it) } },
+            isError = amountError != null,
+            supportingText = amountError?.let { { Text(it) } },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -80,7 +82,7 @@ fun AddEditExpenseScreen(
             categories = uiState.categories,
             selectedId = uiState.categoryId,
             onSelect = viewModel::updateCategory,
-            errorText = shown(errors.category),
+            errorText = categoryError,
             modifier = Modifier.fillMaxWidth()
         )
         DatePickerField(

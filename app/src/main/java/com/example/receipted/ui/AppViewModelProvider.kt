@@ -8,6 +8,8 @@ import com.example.receipted.ReceiptedApplication
 import com.example.receipted.ui.expenses.AddEditExpenseViewModel
 import com.example.receipted.ui.expenses.ExpenseDetailsViewModel
 import com.example.receipted.ui.expenses.ExpensesViewModel
+import com.example.receipted.ui.recurring.AddEditRecurringViewModel
+import com.example.receipted.ui.recurring.RecurringViewModel
 
 object AppViewModelProvider {
     val Factory = viewModelFactory {
@@ -25,6 +27,17 @@ object AppViewModelProvider {
         initializer {
             val app = this[AndroidViewModelFactory.APPLICATION_KEY] as ReceiptedApplication
             ExpenseDetailsViewModel(
+                this.createSavedStateHandle(),
+                app.container.repository
+            )
+        }
+        initializer {
+            val app = this[AndroidViewModelFactory.APPLICATION_KEY] as ReceiptedApplication
+            RecurringViewModel(app.container.repository)
+        }
+        initializer {
+            val app = this[AndroidViewModelFactory.APPLICATION_KEY] as ReceiptedApplication
+            AddEditRecurringViewModel(
                 this.createSavedStateHandle(),
                 app.container.repository
             )

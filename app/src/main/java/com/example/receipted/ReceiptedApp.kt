@@ -128,17 +128,13 @@ fun ReceiptedApp(navController: NavHostController = rememberNavController()) {
                 )
             }
             composable(ReceiptedScreen.AddRecurring.name) {
-                AddEditRecurringScreen(
-                    recurringId = null,
-                    onDone = { navController.navigateUp() }
-                )
+                AddEditRecurringScreen(onDone = { navController.navigateUp() })
             }
             composable(
                 route = "${ReceiptedScreen.EditRecurring.name}/{recurringId}",
                 arguments = listOf(navArgument("recurringId") { type = NavType.IntType })
-            ) { entry ->
+            ) {
                 AddEditRecurringScreen(
-                    recurringId = entry.arguments?.getInt("recurringId"),
                     onDone = { navController.navigateUp() }
                 )
             }
