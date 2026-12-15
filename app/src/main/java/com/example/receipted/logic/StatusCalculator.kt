@@ -18,7 +18,6 @@ object StatusCalculator {
     }
 
 
-
     // "Due today", "Due tomorrow", "Due in X days" or "Overdue"
     fun dueText(dueDate: LocalDate, today: LocalDate): String {
         val days = dueDate.toEpochDay() - today.toEpochDay()
@@ -39,6 +38,16 @@ object StatusCalculator {
             days == 0L -> "Trial ends today"
             days == 1L -> "Trial ends tomorrow"
             else -> "Trial ends in $days days"
+        }
+    }
+
+    // "today", "tomorrow" or "in X days"
+    fun inDaysText(date: LocalDate, today: LocalDate): String {
+        val days = date.toEpochDay() - today.toEpochDay()
+        return when {
+            days == 0L -> "today"
+            days == 1L -> "tomorrow"
+            else -> "in $days days"
         }
     }
 }

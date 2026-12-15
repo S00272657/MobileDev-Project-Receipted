@@ -1,15 +1,188 @@
 package com.example.receipted.ui.home
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.Card
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.receipted.logic.BudgetCalculator
+import com.example.receipted.logic.ExpenseValidator
+import com.example.receipted.logic.StatusCalculator
+import com.example.receipted.ui.AppViewModelProvider
+import com.example.receipted.ui.theme.categoryColor
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+private val monthNameFormat = DateTimeFormatter.ofPattern("MMMM")
+private val amberColour = Color(0xFFD98E04)    // the warning colour from the wireframe
 
 @Composable
-fun HomeScreen(onAddClick: () -> Unit, onExpenseClick: (Int) -> Unit) {
-    Column {
-        Text("Dashboard")
-        Button(onClick = onAddClick) { Text("+ Add expense") }
-        Button(onClick = { onExpenseClick(1) }) { Text("Open test expense (id 1)") }
+fun HomeScreen(
+    onAddClick: () -> Unit,
+    onCategoryClick: (Int) -> Unit,
+    onExpenseClick: (Int) -> Unit,
+    onRecurringClick: (Int) -> Unit,
+    viewModel: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory)
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val today = LocalDate.now()
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, bottom = 88.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // this month's spending against the total of all budgets
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "${uiState.month.format(monthNameFormat)} · spent so far",
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "€" + ExpenseValidator.centsToText(uiState.spentCents),
+                            style = MaterialTheme.typography.headlineSmall,
+                            modifier = Modifier.alignByBaseline()
+                        )
+                        Text(
+                            text = "of €${uiState.budgetCents / 100} budget",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.alignByBaseline()
+                        )
+                    }
+                }
+            }
+
+            // one bar per category
+            Text("Budgets", style = MaterialTheme.typography.titleSmall)
+            for (budget in uiState.budgets) {
+                BudgetBar(budget = budget, onClick = { onCategoryClick(budget.categoryId) })
+            }
+
+            // bills, trials and warranties coming up
+            Text("Coming up", style = MaterialTheme.typography.titleSmall)
+            if (uiState.comingUp.isEmpty()) {
+                Text(
+                    "Nothing due soon.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            for (item in uiState.comingUp) {
+                ComingUpRow(
+                    item = item,
+                    today = today,
+                    onClick = {
+                        if (item.isRecurring) onRecurringClick(item.id) else onExpenseClick(item.id)
+                    }
+                )
+            }
+        }
+
+        FloatingActionButton(
+            onClick = onAddClick,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
+        ) {
+            Icon(Icons.Filled.Add, contentDescription = "Add expense")
+        }
+    }
+}
+
+// one category: name, "€195 of €250", percentage, and a bar that fills up
+@Composable
+private fun BudgetBar(budget: CategoryBudget, onClick: () -> Unit) {
+    val percent = BudgetCalculator.percentUsed(budget.spentCents, budget.budgetCents)
+    val isOver = BudgetCalculator.isOverBudget(budget.spentCents, budget.budgetCents)
+
+    // primary colour normally, amber from 80%, red when over budget
+    val barColour = when {
+        isOver -> MaterialTheme.colorScheme.error
+        percent >= 80 -> amberColour
+        else -> MaterialTheme.colorScheme.primary
+    }
+    val percentText = if (isOver) "$percent% · Over" else "$percent%"
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(categoryColor(budget.colourIndex))
+            )
+            Text(budget.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text(
+                text = "€${budget.spentCents / 100} of €${budget.budgetCents / 100}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(percentText, style = MaterialTheme.typography.labelLarge, color = barColour)
+        }
+        LinearProgressIndicator(
+            progress = { minOf(percent, 100) / 100f },     // the bar stops at full, even when over
+            color = barColour,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+// one "coming up" row: name, what it is, and when
+@Composable
+private fun ComingUpRow(item: ComingUpItem, today: LocalDate, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(item.title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                item.detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Text(
+            StatusCalculator.inDaysText(item.date, today),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

@@ -83,18 +83,33 @@ fun ReceiptedApp(navController: NavHostController = rememberNavController()) {
             startDestination = ReceiptedScreen.Home.name,
             modifier = Modifier.padding(innerPadding)
         ) {
+            //HOME
             composable(ReceiptedScreen.Home.name) {
                 HomeScreen(
                     onAddClick = { navController.navigate(ReceiptedScreen.AddExpense.name) },
-                    onExpenseClick = { id -> navController.navigate("${ReceiptedScreen.ExpenseDetails.name}/$id") }
+                    onCategoryClick = { id -> navController.navigate("${ReceiptedScreen.Expenses.name}/$id") },
+                    onExpenseClick = { id -> navController.navigate("${ReceiptedScreen.ExpenseDetails.name}/$id") },
+                    onRecurringClick = { id -> navController.navigate("${ReceiptedScreen.EditRecurring.name}/$id") }
                 )
             }
+            //EXPENSES
             composable(ReceiptedScreen.Expenses.name) {
                 ExpensesScreen(
                     onAddClick = { navController.navigate(ReceiptedScreen.AddExpense.name) },
                     onExpenseClick = { id -> navController.navigate("${ReceiptedScreen.ExpenseDetails.name}/$id") }
                 )
             }
+            // EXPENSES: opened from a dashboard bar, filtered to one category
+            composable(
+                route = "${ReceiptedScreen.Expenses.name}/{categoryId}",
+                arguments = listOf(navArgument("categoryId") { type = NavType.IntType })
+            ) {
+                ExpensesScreen(
+                    onAddClick = { navController.navigate(ReceiptedScreen.AddExpense.name) },
+                    onExpenseClick = { id -> navController.navigate("${ReceiptedScreen.ExpenseDetails.name}/$id") }
+                )
+            }
+            // EXPENSE DETAILS
             composable(
                 route = "${ReceiptedScreen.ExpenseDetails.name}/{expenseId}",
                 arguments = listOf(navArgument("expenseId") { type = NavType.IntType })
@@ -105,7 +120,7 @@ fun ReceiptedApp(navController: NavHostController = rememberNavController()) {
                     onDeleted = { navController.navigateUp() }
                 )
             }
-            // add and edit use the same screen: no id means "add", an id means "edit".
+            // ADD/EDIT EXPENSE: add and edit use the same screen: no id means "add", an id means "edit".
             composable(ReceiptedScreen.AddExpense.name) {
                 AddEditExpenseScreen(
                     onScanClick = { navController.navigate(ReceiptedScreen.Scan.name) },

@@ -1,5 +1,6 @@
 package com.example.receipted.ui.expenses
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.receipted.data.Category
@@ -30,9 +31,15 @@ data class ExpensesUiState(
     val items: List<ExpenseListItem> = emptyList()
 )
 
-class ExpensesViewModel(repository: ReceiptedRepository) : ViewModel() {
+class ExpensesViewModel(
+    savedStateHandle: SavedStateHandle,
+    repository: ReceiptedRepository
+) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(ExpensesUiState())
+    // If opened from a dashboard bar, start filtered to that category
+    private val startCategoryId: Int? = savedStateHandle.get<Int>("categoryId")
+
+    private val _uiState = MutableStateFlow(ExpensesUiState(selectedCategoryId = startCategoryId))
     val uiState: StateFlow<ExpensesUiState> = _uiState.asStateFlow()
 
     // every expense from the database; the list on screen is a filtered version of this

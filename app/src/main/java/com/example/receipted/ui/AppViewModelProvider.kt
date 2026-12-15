@@ -8,6 +8,7 @@ import com.example.receipted.ReceiptedApplication
 import com.example.receipted.ui.expenses.AddEditExpenseViewModel
 import com.example.receipted.ui.expenses.ExpenseDetailsViewModel
 import com.example.receipted.ui.expenses.ExpensesViewModel
+import com.example.receipted.ui.home.HomeViewModel
 import com.example.receipted.ui.recurring.AddEditRecurringViewModel
 import com.example.receipted.ui.recurring.RecurringViewModel
 
@@ -22,7 +23,10 @@ object AppViewModelProvider {
         }
         initializer {
             val app = this[AndroidViewModelFactory.APPLICATION_KEY] as ReceiptedApplication
-            ExpensesViewModel(app.container.repository)
+            ExpensesViewModel(
+                this.createSavedStateHandle(),
+                app.container.repository
+            )
         }
         initializer {
             val app = this[AndroidViewModelFactory.APPLICATION_KEY] as ReceiptedApplication
@@ -41,6 +45,10 @@ object AppViewModelProvider {
                 this.createSavedStateHandle(),
                 app.container.repository
             )
+        }
+        initializer {
+            val app = this[AndroidViewModelFactory.APPLICATION_KEY] as ReceiptedApplication
+            HomeViewModel(app.container.repository)
         }
     }
 }
