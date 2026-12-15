@@ -19,6 +19,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -96,7 +97,7 @@ fun RecurringScreen(
             } else {
                 LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp)) {
                     items(uiState.items) { payment ->
-                        RecurringRow(payment = payment, today = today, onClick = { onItemClick(payment.id) })
+                        RecurringRow(payment = payment, today = today, onClick = { onItemClick(payment.id) }, onMarkPaid = { viewModel.markAsPaid(payment) })
                         HorizontalDivider()
                     }
                 }
@@ -116,35 +117,48 @@ fun RecurringScreen(
 
 // one bill or subscription: name, "€10.99 · Monthly · Due in 5 days", and a trial chip if it's on a free trial
 @Composable
-private fun RecurringRow(payment: RecurringPayment, today: LocalDate, onClick: () -> Unit) {
+private fun RecurringRow(payment: RecurringPayment, today: LocalDate, onClick: () -> Unit, onMarkPaid: () -> Unit) {
     val dueDate = LocalDate.ofEpochDay(payment.nextDueDate)
     val trialEnd = if (payment.trialEndDate != null) LocalDate.ofEpochDay(payment.trialEndDate) else null
     val trialText = StatusCalculator.trialText(trialEnd, today)
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .padding(vertical = 12.dp)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(payment.name, style = MaterialTheme.typography.bodyLarge)
-        Text(
-            text = "€${ExpenseValidator.centsToText(payment.amountCents)} · ${payment.cycle.name} · ${StatusCalculator.dueText(dueDate, today)}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        if (trialText != null) {
-            Surface(
-                color = MaterialTheme.colorScheme.tertiaryContainer,
-                shape = RoundedCornerShape(6.dp),
-                modifier = Modifier.padding(top = 4.dp)
-            ) {
-                Text(
-                    text = trialText,
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                )
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clickable { onClick() }
+        ) {
+            Text(payment.name, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = "€${ExpenseValidator.centsToText(payment.amountCents)} · ${payment.cycle.name} · ${
+                    StatusCalculator.dueText(
+                        dueDate,
+                        today
+                    )
+                }",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (trialText != null) {
+                Surface(
+                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier.padding(top = 4.dp)
+                ) {
+                    Text(
+                        text = trialText,
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
             }
+        }
+        OutlinedButton(onClick = { onMarkPaid() }) {
+            Text("Mark as paid")
         }
     }
 }

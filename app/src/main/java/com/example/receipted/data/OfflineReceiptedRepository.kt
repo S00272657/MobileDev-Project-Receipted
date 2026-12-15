@@ -1,6 +1,9 @@
 package com.example.receipted.data
 
+import androidx.room.withTransaction
+
 class OfflineReceiptedRepository(
+    private val database: ReceiptedDatabase,
     private val categoryDao: CategoryDao,
     private val expenseDao: ExpenseDao,
     private val photoDao: ReceiptPhotoDao,
@@ -31,4 +34,13 @@ class OfflineReceiptedRepository(
     override suspend fun insertRecurring(payment: RecurringPayment) = recurringDao.insert(payment)
     override suspend fun updateRecurring(payment: RecurringPayment) = recurringDao.update(payment)
     override suspend fun deleteRecurring(payment: RecurringPayment) = recurringDao.delete(payment)
+
+    // (mark as paid) add the expense and move the due date on together: both happen, or neither does
+    override suspend fun markAsPaid(paidExpense: Expense, updatedPayment: RecurringPayment) {
+        // transaction groups db changes so they all happen or none do
+        database.withTransaction {
+            expenseDao.insert(paidExpense)
+            recurringDao.update(updatedPayment)
+        }
+    }
 }

@@ -31,4 +31,5 @@ interface ReceiptedRepository {
     suspend fun insertRecurring(payment: RecurringPayment)
     suspend fun updateRecurring(payment: RecurringPayment)
     suspend fun deleteRecurring(payment: RecurringPayment)
+    suspend fun markAsPaid(paidExpense: Expense, updatedPayment: RecurringPayment)
 }
