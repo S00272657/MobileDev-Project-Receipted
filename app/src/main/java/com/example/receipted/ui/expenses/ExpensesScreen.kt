@@ -33,10 +33,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.receipted.R
 import com.example.receipted.data.Category
 import com.example.receipted.logic.ExpenseValidator
 import com.example.receipted.ui.AppViewModelProvider
@@ -96,6 +98,7 @@ fun ExpensesScreen(
     }
 }
 
+// month name with < > buttons to change month
 @Composable
 private fun MonthSwitcher(month: YearMonth, onPrevious: () -> Unit, onNext: () -> Unit) {
     Row(
@@ -117,6 +120,7 @@ private fun MonthSwitcher(month: YearMonth, onPrevious: () -> Unit, onNext: () -
     }
 }
 
+// row of category filter chips: "All" first, then one per category
 @Composable
 private fun CategoryChips(categories: List<Category>, selectedId: Int?, onSelect: (Int?) -> Unit) {
     Row(
@@ -140,6 +144,7 @@ private fun CategoryChips(categories: List<Category>, selectedId: Int?, onSelect
     }
 }
 
+// one expense in the list: colour dot, title, category and date, receipt icon, amount
 @Composable
 private fun ExpenseRow(item: ExpenseListItem, onClick: () -> Unit) {
     Row(
@@ -162,6 +167,15 @@ private fun ExpenseRow(item: ExpenseListItem, onClick: () -> Unit) {
                 text = "${item.categoryName} · ${item.date.format(rowDateFormat)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        // receipt icon, only if this expense has a photo
+        if (item.hasPhoto) {
+            Icon(
+                painter = painterResource(R.drawable.ic_receipt),
+                contentDescription = "Has a receipt photo",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
             )
         }
         Text(

@@ -20,6 +20,7 @@ class OfflineReceiptedRepository(
     override fun getAllExpenses() = expenseDao.getAll()
     override fun getExpensesBetween(startDay: Long, endDay: Long) = expenseDao.getBetween(startDay, endDay)
     override fun getExpense(id: Int) = expenseDao.getById(id)
+    override fun getExpenseIdsWithPhotos() = photoDao.getExpenseIdsWithPhotos()
     override suspend fun insertExpense(expense: Expense) = expenseDao.insert(expense)
     override suspend fun updateExpense(expense: Expense) = expenseDao.update(expense)
     override suspend fun deleteExpense(expense: Expense) = expenseDao.delete(expense)

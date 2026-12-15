@@ -1,6 +1,8 @@
 package com.example.receipted.ui.expenses
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,14 +38,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.compose.AsyncImage
 import com.example.receipted.logic.ExpenseValidator
 import com.example.receipted.logic.StatusCalculator
 import com.example.receipted.logic.WarrantyStatus
 import com.example.receipted.ui.AppViewModelProvider
+import com.example.receipted.ui.components.PhotoThumbnail
 import com.example.receipted.ui.theme.categoryColor
 import kotlinx.coroutines.launch
+import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -58,8 +65,9 @@ fun ExpenseDetailsScreen(
     val uiState by viewModel.uiState.collectAsState()
     val coroutineScope = rememberCoroutineScope()
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var fullSizePath by remember { mutableStateOf<String?>(null) }     // photo being viewed full size, or null
 
-    // Nothing to show yet (still loading, or it has just been deleted)
+    // nothing to show yet (still loading, or it has just been deleted)
     val expense = uiState.expense ?: return
 
     Column(
@@ -69,7 +77,7 @@ fun ExpenseDetailsScreen(
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Amount and title
+        // amount and title
         Column {
             Text(
                 text = "€" + ExpenseValidator.centsToText(expense.amountCents),
@@ -123,13 +131,28 @@ fun ExpenseDetailsScreen(
             }
         }
 
-        // receipts
-        Text("Receipts", style = MaterialTheme.typography.titleSmall)
-        Text(
-            "No receipt photos yet.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        // receipts: a row of photos; tap one to see it full size
+        Text("Receipts (${uiState.photos.size})", style = MaterialTheme.typography.titleSmall)
+        if (uiState.photos.isEmpty()) {
+            Text(
+                "No receipt photos yet.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                for (photo in uiState.photos) {
+                    PhotoThumbnail(
+                        path = photo.filePath,
+                        modifier = Modifier.size(width = 150.dp, height = 190.dp),
+                        onClick = { fullSizePath = photo.filePath }
+                    )
+                }
+            }
+        }
 
         // edit and delete buttons
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -166,6 +189,20 @@ fun ExpenseDetailsScreen(
                 TextButton(onClick = { showDeleteDialog = false }) { Text("Cancel") }
             }
         )
+    }
+    // full-size photo; tap it or outside it to close
+    val pathToShow = fullSizePath
+    if (pathToShow != null) {
+        Dialog(onDismissRequest = { fullSizePath = null }) {
+            AsyncImage(
+                model = File(pathToShow),
+                contentDescription = "Receipt photo, full size",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { fullSizePath = null }
+            )
+        }
     }
 }
 

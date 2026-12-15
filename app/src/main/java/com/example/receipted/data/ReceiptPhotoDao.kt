@@ -18,5 +18,9 @@ interface ReceiptPhotoDao {
     fun getForExpense(expenseId: Int): Flow<List<ReceiptPhoto>>
 
     @Query("SELECT * FROM receipt_photos ORDER BY takenAt DESC LIMIT :limit")
-    fun getRecent(limit: Int): Flow<List<ReceiptPhoto>>     // dashboardds recent receipts row
+    fun getRecent(limit: Int): Flow<List<ReceiptPhoto>>     // dashboards recent receipts row
+
+    //list of expenses (Ids) that have a photo - used for showing icon on expenses list
+    @Query("SELECT DISTINCT expenseId FROM receipt_photos")
+    fun getExpenseIdsWithPhotos(): Flow<List<Int>>
 }

@@ -1,18 +1,19 @@
 package com.example.receipted.ui.expenses
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -33,6 +34,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.receipted.ui.AppViewModelProvider
 import com.example.receipted.ui.components.CategoryDropdown
 import com.example.receipted.ui.components.DatePickerField
+import com.example.receipted.ui.components.PhotoThumbnail
 import kotlinx.coroutines.launch
 
 @Composable
@@ -125,12 +127,27 @@ fun AddEditExpenseScreen(
         OutlinedButton(onClick = onScanClick, modifier = Modifier.fillMaxWidth()) {
             Text("Scan receipt")
         }
-        if (uiState.photoPaths.isNotEmpty()) {
-            Text(
-                text = "${uiState.photoPaths.size} receipt photo(s) attached",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        // thumbnails: saved photos first, then new ones, each with an X to remove it
+        if (uiState.savedPhotos.isNotEmpty() || uiState.photoPaths.isNotEmpty()) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                for (photo in uiState.savedPhotos) {
+                    PhotoThumbnail(
+                        path = photo.filePath,
+                        modifier = Modifier.size(80.dp),
+                        onRemove = { viewModel.removeSavedPhoto(photo) }
+                    )
+                }
+                for (path in uiState.photoPaths) {
+                    PhotoThumbnail(
+                        path = path,
+                        modifier = Modifier.size(80.dp),
+                        onRemove = { viewModel.removeNewPhoto(path) }
+                    )
+                }
+            }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

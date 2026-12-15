@@ -2,6 +2,7 @@ package com.example.receipted.ui.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,7 @@ import com.example.receipted.logic.BudgetCalculator
 import com.example.receipted.logic.ExpenseValidator
 import com.example.receipted.logic.StatusCalculator
 import com.example.receipted.ui.AppViewModelProvider
+import com.example.receipted.ui.components.PhotoThumbnail
 import com.example.receipted.ui.theme.categoryColor
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -60,6 +62,29 @@ fun HomeScreen(
                 .padding(start = 16.dp, end = 16.dp, bottom = 88.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // the last 5 receipt photos; tap one to open its expense
+            if (uiState.recentReceipts.isNotEmpty()) {
+                Text("Recent receipts", style = MaterialTheme.typography.titleSmall)
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    for (receipt in uiState.recentReceipts) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            PhotoThumbnail(
+                                path = receipt.photoPath,
+                                modifier = Modifier.size(width = 72.dp, height = 80.dp),
+                                onClick = { onExpenseClick(receipt.expenseId) }
+                            )
+                            Text(
+                                "€" + ExpenseValidator.centsToText(receipt.amountCents),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
             // this month's spending against the total of all budgets
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {

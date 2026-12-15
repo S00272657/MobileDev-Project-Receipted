@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.receipted.data.Category
 import com.example.receipted.data.Expense
+import com.example.receipted.data.ReceiptPhoto
 import com.example.receipted.data.ReceiptedRepository
 import com.example.receipted.data.RecurringPayment
 import com.example.receipted.data.RecurringType
@@ -42,7 +43,14 @@ data class HomeUiState(
     val spentCents: Int = 0,
     val budgetCents: Int = 0,
     val budgets: List<CategoryBudget> = emptyList(),
-    val comingUp: List<ComingUpItem> = emptyList()
+    val comingUp: List<ComingUpItem> = emptyList(),
+    val recentReceipts: List<RecentReceipt> = emptyList()
+)
+// one thumbnail in the "Recent receipts" row
+data class RecentReceipt(
+    val expenseId: Int,
+    val photoPath: String,
+    val amountCents: Int
 )
 
 class HomeViewModel(repository: ReceiptedRepository) : ViewModel() {
@@ -50,10 +58,11 @@ class HomeViewModel(repository: ReceiptedRepository) : ViewModel() {
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
-    // Latest copy of each table; the Dashboard is worked out from these
+    // latest copy of each table; the dashboard is worked out from these
     private var allExpenses: List<Expense> = emptyList()
     private var allCategories: List<Category> = emptyList()
     private var allRecurring: List<RecurringPayment> = emptyList()
+    private var recentPhotos: List<ReceiptPhoto> = emptyList()
 
     init {
         viewModelScope.launch {
@@ -71,6 +80,12 @@ class HomeViewModel(repository: ReceiptedRepository) : ViewModel() {
         viewModelScope.launch {
             repository.getAllRecurring().collect { payments ->
                 allRecurring = payments
+                refresh()
+            }
+        }
+        viewModelScope.launch {
+            repository.getRecentPhotos(5).collect { photos ->
+                recentPhotos = photos
                 refresh()
             }
         }
@@ -94,6 +109,15 @@ class HomeViewModel(repository: ReceiptedRepository) : ViewModel() {
                 budgetCents = category.monthlyBudgetCents
             )
         }
+        // recent receipts: each photo with its expense's amount
+        val expensesById = allExpenses.associateBy { it.id }
+        val recentReceipts = recentPhotos.map { photo ->
+            RecentReceipt(
+                expenseId = photo.expenseId,
+                photoPath = photo.filePath,
+                amountCents = expensesById[photo.expenseId]?.amountCents ?: 0
+            )
+        }
 
         _uiState.update {
             it.copy(
@@ -101,7 +125,8 @@ class HomeViewModel(repository: ReceiptedRepository) : ViewModel() {
                 spentCents = monthExpenses.sumOf { expense -> expense.amountCents },
                 budgetCents = allCategories.sumOf { category -> category.monthlyBudgetCents },
                 budgets = budgets,
-                comingUp = buildComingUp(today)
+                comingUp = buildComingUp(today),
+                recentReceipts = recentReceipts,
             )
         }
     }
@@ -110,7 +135,7 @@ class HomeViewModel(repository: ReceiptedRepository) : ViewModel() {
     private fun buildComingUp(today: LocalDate): List<ComingUpItem> {
         val items = mutableListOf<ComingUpItem>()
 
-        // The next 3 bills or subscriptions due
+        // the next 3 bills or subscriptions due
         val nextThree = allRecurring.sortedBy { it.nextDueDate }.take(3)
         for (payment in nextThree) {
             val typeName = if (payment.type == RecurringType.Bill) "Bill" else "Subscription"

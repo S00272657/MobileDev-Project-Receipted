@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.receipted.data.Expense
+import com.example.receipted.data.ReceiptPhoto
 import com.example.receipted.data.ReceiptedRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -11,11 +12,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 
 data class ExpenseDetailsUiState(
     val expense: Expense? = null,     // null while loading, or once deleted
     val categoryName: String = "",
-    val colourIndex: Int = 0
+    val colourIndex: Int = 0,
+    val photos: List<ReceiptPhoto> = emptyList()
 )
 
 class ExpenseDetailsViewModel(
@@ -47,10 +50,20 @@ class ExpenseDetailsViewModel(
                 }
             }
         }
+        // keep this expenses photos up to date
+        viewModelScope.launch {
+            repository.getPhotosForExpense(expenseId).collect { photos ->
+                _uiState.update { it.copy(photos = photos) }
+            }
+        }
     }
 
     suspend fun deleteExpense() {
         val expense = _uiState.value.expense ?: return
-        repository.deleteExpense(expense)    // its receipt photos are deleted too (CASCADE)
+        // CASCADE deletes the photo rows, but the image files have to be deleted by hand
+        for (photo in _uiState.value.photos) {
+            File(photo.filePath).delete()
+        }
+        repository.deleteExpense(expense)
     }
 }

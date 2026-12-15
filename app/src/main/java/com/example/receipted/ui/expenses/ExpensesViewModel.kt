@@ -21,7 +21,8 @@ data class ExpenseListItem(
     val amountCents: Int,
     val date: LocalDate,
     val categoryName: String,
-    val colourIndex: Int
+    val colourIndex: Int,
+    val hasPhoto: Boolean
 )
 
 data class ExpensesUiState(
@@ -36,7 +37,7 @@ class ExpensesViewModel(
     repository: ReceiptedRepository
 ) : ViewModel() {
 
-    // If opened from a dashboard bar, start filtered to that category
+    // if opened from a dashboard bar, start filtered to that category
     private val startCategoryId: Int? = savedStateHandle.get<Int>("categoryId")
 
     private val _uiState = MutableStateFlow(ExpensesUiState(selectedCategoryId = startCategoryId))
@@ -44,6 +45,7 @@ class ExpensesViewModel(
 
     // every expense from the database; the list on screen is a filtered version of this
     private var allExpenses: List<Expense> = emptyList()
+    private var expenseIdsWithPhotos: Set<Int> = emptySet()
 
     init {
         // keep the categories (for the chips) up to date
@@ -57,6 +59,13 @@ class ExpensesViewModel(
         viewModelScope.launch {
             repository.getAllExpenses().collect { expenses ->
                 allExpenses = expenses
+                refreshList()
+            }
+        }
+        // get expenses that have a photo
+        viewModelScope.launch {
+            repository.getExpenseIdsWithPhotos().collect { ids ->
+                expenseIdsWithPhotos = ids.toSet()
                 refreshList()
             }
         }
@@ -91,7 +100,8 @@ class ExpensesViewModel(
                     amountCents = expense.amountCents,
                     date = LocalDate.ofEpochDay(expense.date),
                     categoryName = category?.name ?: "",
-                    colourIndex = category?.colourIndex ?: 0
+                    colourIndex = category?.colourIndex ?: 0,
+                    hasPhoto = expense.id in expenseIdsWithPhotos
                 )
             }
 
