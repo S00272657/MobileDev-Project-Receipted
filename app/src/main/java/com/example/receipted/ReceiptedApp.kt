@@ -121,8 +121,9 @@ fun ReceiptedApp(navController: NavHostController = rememberNavController()) {
                 )
             }
             // ADD/EDIT EXPENSE: add and edit use the same screen: no id means "add", an id means "edit".
-            composable(ReceiptedScreen.AddExpense.name) {
+            composable(ReceiptedScreen.AddExpense.name) { entry ->
                 AddEditExpenseScreen(
+                    photoResult = entry.savedStateHandle,
                     onScanClick = { navController.navigate(ReceiptedScreen.Scan.name) },
                     onDone = { navController.navigateUp() }
                 )
@@ -132,10 +133,12 @@ fun ReceiptedApp(navController: NavHostController = rememberNavController()) {
                 arguments = listOf(navArgument("expenseId") { type = NavType.IntType })
             ) { entry ->
                 AddEditExpenseScreen(
+                    photoResult = entry.savedStateHandle,
                     onScanClick = { navController.navigate(ReceiptedScreen.Scan.name) },
                     onDone = { navController.navigateUp() }
                 )
             }
+            // RECURRING
             composable(ReceiptedScreen.Recurring.name) {
                 RecurringScreen(
                     onAddClick = { navController.navigate(ReceiptedScreen.AddRecurring.name) },
@@ -153,8 +156,13 @@ fun ReceiptedApp(navController: NavHostController = rememberNavController()) {
                     onDone = { navController.navigateUp() }
                 )
             }
+            // SCAN RECEIPT
             composable(ReceiptedScreen.Scan.name) {
-                ScanScreen(onPhotoUsed = { navController.navigateUp() })
+                ScanScreen(onPhotoUsed = { path ->
+                    // hand the photo's path to the form underneath, then go back to it
+                    navController.previousBackStackEntry?.savedStateHandle?.set("photoPath", path)
+                    navController.navigateUp()
+                })
             }
             composable(ReceiptedScreen.Settings.name) {
                 SettingsScreen()

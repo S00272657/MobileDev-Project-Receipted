@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.receipted.data.Category
 import com.example.receipted.data.Expense
+import com.example.receipted.data.ReceiptPhoto
 import com.example.receipted.data.ReceiptedRepository
 import com.example.receipted.logic.ExpenseErrors
 import com.example.receipted.logic.ExpenseValidator
@@ -26,7 +27,8 @@ data class AddEditExpenseUiState(
     val note: String = "",
     val warrantyEndDate: LocalDate? = null,
     val categories: List<Category> = emptyList(),   // for the dropdown
-    val hasChanges: Boolean = false                  // user has typed something
+    val hasChanges: Boolean = false,                  // user has typed something
+    val photoPaths: List<String> = emptyList(),      // new photos taken on this visit, saved with the expense
 ) {
     val errors: ExpenseErrors
         get() = ExpenseValidator.validate(title, amount, categoryId, date, LocalDate.now())
@@ -35,7 +37,7 @@ data class AddEditExpenseUiState(
 }
 
 class AddEditExpenseViewModel(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val repository: ReceiptedRepository
 ) : ViewModel() {
 
@@ -46,13 +48,13 @@ class AddEditExpenseViewModel(
     val uiState: StateFlow<AddEditExpenseUiState> = _uiState.asStateFlow()
 
     init {
-        // Keep the category dropdown up to date
+        // keep the category dropdown up to date
         viewModelScope.launch {
             repository.getAllCategories().collect { categories ->
                 _uiState.update { it.copy(categories = categories) }
             }
         }
-        // If editing, load the expense into the form once
+        // if editing, load the expense into the form once
         if (expenseId != null) {
             viewModelScope.launch {
                 val expense = repository.getExpense(expenseId).filterNotNull().first()
@@ -69,6 +71,9 @@ class AddEditExpenseViewModel(
             }
         }
     }
+
+    // called by the screen when the Scan screen hands back a photo
+    fun addPhoto(path: String) = _uiState.update { it.copy(photoPaths = it.photoPaths + path, hasChanges = true) }
 
     fun updateTitle(value: String) = _uiState.update { it.copy(title = value, hasChanges = true) }
     fun updateAmount(value: String) = _uiState.update { it.copy(amount = value, hasChanges = true) }
@@ -89,6 +94,23 @@ class AddEditExpenseViewModel(
             note = state.note.trim(),
             warrantyEndDate = state.warrantyEndDate?.toEpochDay()
         )
-        if (expenseId == null) repository.insertExpense(expense) else repository.updateExpense(expense)
+        // save the expense, and find out its id (a new expense gets its id from the database)
+        val savedId = if (expenseId == null) {
+            repository.insertExpense(expense).toInt()
+        } else {
+            repository.updateExpense(expense)
+            expenseId
+        }
+
+        // save a receiptPhoto row for each new photo, linked to this expense
+        for (path in state.photoPaths) {
+            repository.insertPhoto(
+                ReceiptPhoto(
+                    expenseId = savedId,
+                    filePath = path,
+                    takenAt = System.currentTimeMillis()
+                )
+            )
+        }
     }
 }
