@@ -1,11 +1,16 @@
 package com.example.receipted
 
+import android.Manifest
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -23,6 +28,7 @@ import com.example.receipted.ui.recurring.AddEditRecurringScreen
 import com.example.receipted.ui.recurring.RecurringScreen
 import com.example.receipted.ui.scan.ScanScreen
 import com.example.receipted.ui.settings.SettingsScreen
+import com.example.receipted.work.ReminderNotifications
 
 // Every screen in the app, the title is shown in the top bar.
 enum class ReceiptedScreen(val title: String) {
@@ -52,6 +58,15 @@ fun ReceiptedApp(navController: NavHostController = rememberNavController()) {
         backStackEntry?.destination?.route?.substringBefore("/") ?: ReceiptedScreen.Home.name
     )
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+
+    // ask to allow notifications when the app opens (only android 13+ asks, older versions allow them anyway)
+    val context = LocalContext.current
+    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) {
+        if (!ReminderNotifications.hasPermission(context)) {
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     Scaffold(
         topBar = {

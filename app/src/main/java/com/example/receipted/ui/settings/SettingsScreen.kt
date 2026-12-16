@@ -1,5 +1,6 @@
 package com.example.receipted.ui.settings
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -41,12 +43,15 @@ import com.example.receipted.data.Category
 import com.example.receipted.logic.CategoryErrors
 import com.example.receipted.ui.AppViewModelProvider
 import com.example.receipted.ui.theme.categoryColor
+import com.example.receipted.work.ReminderNotifications
+import com.example.receipted.work.ReminderScheduler
 
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
 
     Column(
         modifier = Modifier
@@ -67,7 +72,6 @@ fun SettingsScreen(
             Text("Add category", modifier = Modifier.padding(start = 8.dp))
         }
 
-        // reminders: button to be wired up later
         Card(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text("Reminders", style = MaterialTheme.typography.titleMedium)
@@ -76,7 +80,21 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Button(onClick = { }, enabled = false, modifier = Modifier.padding(top = 12.dp)) {
+                if (!ReminderNotifications.hasPermission(context)) {
+                    Text(
+                        "Notifications are turned off, so reminders won't show. You can turn them on in your phone's settings.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+                Button(
+                    onClick = {
+                        ReminderScheduler.runNow(context)
+                        Toast.makeText(context, "Checking for reminders…", Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.padding(top = 12.dp)
+                ) {
                     Text("Run reminder check now")
                 }
             }
