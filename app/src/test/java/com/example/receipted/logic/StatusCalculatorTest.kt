@@ -81,4 +81,9 @@ class StatusCalculatorTest {
     fun inDaysText_sevenDays() {
         assertEquals("in 7 days", StatusCalculator.inDaysText(today.plusDays(7), today))
     }
+
+    @Test
+    fun inDaysText_pastDate_isOverdue() {
+        assertEquals("overdue", StatusCalculator.inDaysText(today.minusDays(3), today))
+    }
 }
