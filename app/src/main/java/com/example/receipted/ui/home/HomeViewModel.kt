@@ -29,13 +29,17 @@ data class CategoryBudget(
     val budgetCents: Int
 )
 
+// what a "coming up" row is, so the screen can show the right icon
+enum class ComingUpKind { Bill, Subscription, Trial, Warranty }
+
 // one row in the "coming up" card
 data class ComingUpItem(
     val title: String,           // e.g. "Electricity"
     val detail: String,          // e.g. "Bill · €85.00" or "Warranty ends"
     val date: LocalDate,
     val id: Int,
-    val isRecurring: Boolean     // true = opens the bill, false = opens the expense
+    val isRecurring: Boolean,    // true = opens the bill, false = opens the expense
+    val kind: ComingUpKind
 )
 
 data class HomeUiState(
@@ -145,7 +149,8 @@ class HomeViewModel(repository: ReceiptedRepository) : ViewModel() {
                     detail = "$typeName · €${ExpenseValidator.centsToText(payment.amountCents)}",
                     date = LocalDate.ofEpochDay(payment.nextDueDate),
                     id = payment.id,
-                    isRecurring = true
+                    isRecurring = true,
+                    kind = if (payment.type == RecurringType.Bill) ComingUpKind.Bill else ComingUpKind.Subscription
                 )
             )
         }
@@ -157,7 +162,7 @@ class HomeViewModel(repository: ReceiptedRepository) : ViewModel() {
                 if (!trialEnd.isBefore(today) && !trialEnd.isAfter(today.plusDays(7))) {
                     items.add(
                         ComingUpItem(
-                            payment.name, "Free trial ends", trialEnd, payment.id, isRecurring = true)
+                            payment.name, "Free trial ends", trialEnd, payment.id, isRecurring = true, kind = ComingUpKind.Trial)
                     )
                 }
             }
@@ -169,7 +174,7 @@ class HomeViewModel(repository: ReceiptedRepository) : ViewModel() {
                 val warrantyEnd = LocalDate.ofEpochDay(expense.warrantyEndDate)
                 if (StatusCalculator.warrantyStatus(warrantyEnd, today) == WarrantyStatus.EndingSoon) {
                     items.add(
-                        ComingUpItem(expense.title, "Warranty ends", warrantyEnd, expense.id, isRecurring = false)
+                        ComingUpItem(expense.title, "Warranty ends", warrantyEnd, expense.id, isRecurring = false, kind = ComingUpKind.Warranty)
                     )
                 }
             }

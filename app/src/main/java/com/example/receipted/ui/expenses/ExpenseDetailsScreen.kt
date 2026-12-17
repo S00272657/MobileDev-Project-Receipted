@@ -24,7 +24,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,6 +56,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.FilledTonalButton
 
 private val detailDateFormat = DateTimeFormatter.ofPattern("d MMM yyyy")
 
@@ -136,7 +136,7 @@ fun ExpenseDetailsScreen(
         }
 
         // receipts: a row of photos; tap one to see it full size
-        Text("Receipts (${uiState.photos.size})", style = MaterialTheme.typography.titleSmall)
+        Text("Receipts (${uiState.photos.size})", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         if (uiState.photos.isEmpty()) {
             Text(
                 "No receipt photos yet.",
@@ -160,7 +160,8 @@ fun ExpenseDetailsScreen(
 
         // edit and delete buttons
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onEditClick, modifier = Modifier.weight(1f)) {
+            // tonal so edit stands out next to the red delete button
+            FilledTonalButton(onClick = onEditClick, modifier = Modifier.weight(1f)) {
                 Icon(Icons.Filled.Edit, contentDescription = null)
                 Text("Edit", modifier = Modifier.padding(start = 8.dp))
             }

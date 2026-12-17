@@ -25,7 +25,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,6 +44,7 @@ import com.example.receipted.ui.AppViewModelProvider
 import com.example.receipted.ui.theme.categoryColor
 import com.example.receipted.work.ReminderNotifications
 import com.example.receipted.work.ReminderScheduler
+import androidx.compose.material3.FilledTonalButton
 
 @Composable
 fun SettingsScreen(
@@ -60,21 +60,22 @@ fun SettingsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("Categories and monthly budgets", style = MaterialTheme.typography.titleSmall)
+        Text("Categories and monthly budgets", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
 
         for (category in uiState.categories) {
             CategoryRow(category = category, onEditClick = { viewModel.openEditDialog(category) })
             HorizontalDivider()
         }
 
-        OutlinedButton(onClick = { viewModel.openAddDialog() }, modifier = Modifier.fillMaxWidth()) {
+        // tonal (light teal fill) so it stands out more than an outlined button
+        FilledTonalButton(onClick = { viewModel.openAddDialog() }, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Filled.Add, contentDescription = null)
             Text("Add category", modifier = Modifier.padding(start = 8.dp))
         }
 
         Card(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("Reminders", style = MaterialTheme.typography.titleMedium)
+                Text("Reminders", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                 Text(
                     "Sent 3 days before a due date, 2 days before a trial ends and 30 days before a warranty ends.",
                     style = MaterialTheme.typography.bodyMedium,

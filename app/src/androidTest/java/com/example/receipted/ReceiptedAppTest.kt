@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import org.junit.Rule
 import org.junit.Test
+import androidx.compose.ui.test.performTextClearance
 
 // runs the real app on the emulator and taps through it like a user would
 class ReceiptedAppTest {
@@ -52,9 +53,14 @@ class ReceiptedAppTest {
     }
 
     @Test
-    fun addExpense_amountWithoutTitle_showsTitleError() {
+    fun addExpense_titleTypedThenCleared_showsTitleError() {
         composeTestRule.onNodeWithContentDescription("Add expense").performClick()
+        // typing in another field doesn't show the title error yet
         composeTestRule.onNodeWithText("Amount").performTextInput("3.50")
+        composeTestRule.onNodeWithText("Enter a title").assertDoesNotExist()
+        // typing in the title then clearing it does
+        composeTestRule.onNodeWithText("Title").performTextInput("Coffee")
+        composeTestRule.onNodeWithText("Title").performTextClearance()
         composeTestRule.onNodeWithText("Enter a title").assertIsDisplayed()
     }
 

@@ -41,6 +41,12 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import com.example.receipted.ui.theme.amberColour
 import com.example.receipted.ui.theme.dueColour
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.ui.res.painterResource
+import com.example.receipted.R
 
 private val monthNameFormat = DateTimeFormatter.ofPattern("MMMM")
 
@@ -63,9 +69,29 @@ fun HomeScreen(
                 .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),   // top gap so the first item isn't stuck to the top bar
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // the last 5 receipt photos; tap one to open its expense
-            if (uiState.recentReceipts.isNotEmpty()) {
-                Text("Recent receipts", style = MaterialTheme.typography.titleSmall)
+            // the last 5 receipt photos; tap one to open its expense. if there are none, a card explains the feature
+            Text("Recent receipts", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            if (uiState.recentReceipts.isEmpty()) {
+                // no photos yet: a small card that points to the feature, tap it to add an expense
+                Card(onClick = onAddClick, modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_receipt),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            "No receipts yet. Tap to add an expense and scan its receipt.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            } else {
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -109,14 +135,14 @@ fun HomeScreen(
                 }
             }
 
-            // one bar per category
-            Text("Budgets", style = MaterialTheme.typography.titleSmall)
+            // one bar per category. section headings are teal so the screen has some colour
+            Text("Budgets", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
             for (budget in uiState.budgets) {
                 BudgetBar(budget = budget, onClick = { onCategoryClick(budget.categoryId) })
             }
 
             // bills, trials and warranties coming up
-            Text("Coming up", style = MaterialTheme.typography.titleSmall)
+            Text("Coming up", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
             if (uiState.comingUp.isEmpty()) {
                 Text(
                     "Nothing due soon.",
@@ -195,8 +221,10 @@ private fun ComingUpRow(item: ComingUpItem, today: LocalDate, onClick: () -> Uni
             .fillMaxWidth()
             .clickable { onClick() }
             .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        ComingUpIcon(item.kind)
         Column(modifier = Modifier.weight(1f)) {
             Text(item.title, style = MaterialTheme.typography.bodyLarge)
             Text(
@@ -210,6 +238,31 @@ private fun ComingUpRow(item: ComingUpItem, today: LocalDate, onClick: () -> Uni
             StatusCalculator.inDaysText(item.date, today),
             style = MaterialTheme.typography.labelLarge,
             color = dueColour(item.date, today)
+        )
+    }
+}
+
+// small round icon so you can tell what each coming up row is at a glance
+@Composable
+private fun ComingUpIcon(kind: ComingUpKind) {
+    val icon = when (kind) {
+        ComingUpKind.Bill -> Icons.Filled.DateRange
+        ComingUpKind.Subscription -> Icons.Filled.Refresh
+        ComingUpKind.Trial -> Icons.Filled.Notifications
+        ComingUpKind.Warranty -> Icons.Filled.CheckCircle
+    }
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.secondaryContainer),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.size(18.dp)
         )
     }
 }

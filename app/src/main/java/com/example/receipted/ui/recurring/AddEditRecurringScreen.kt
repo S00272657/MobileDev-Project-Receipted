@@ -92,7 +92,7 @@ fun AddEditRecurringScreen(
         // type and cycle side by side, as radio buttons
         Row(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Type", style = MaterialTheme.typography.titleSmall)
+                Text("Type", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 RadioOption(
                     label = "Bill",
                     selected = uiState.type == RecurringType.Bill,
@@ -105,7 +105,7 @@ fun AddEditRecurringScreen(
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text("Cycle", style = MaterialTheme.typography.titleSmall)
+                Text("Cycle", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 RadioOption(
                     label = "Weekly",
                     selected = uiState.cycle == BillingCycle.Weekly,
