@@ -35,6 +35,7 @@ import com.example.receipted.ui.AppViewModelProvider
 import com.example.receipted.ui.components.CategoryDropdown
 import com.example.receipted.ui.components.DatePickerField
 import com.example.receipted.ui.components.PhotoThumbnail
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 @Composable
@@ -157,7 +158,8 @@ fun AddEditExpenseScreen(
             ) { Text("Cancel") }
             Button(
                 onClick = {
-                    coroutineScope.launch {
+                    // Dispatchers.Main so navigating back always happens on the main thread (ui tests need this)
+                    coroutineScope.launch(Dispatchers.Main) {
                         viewModel.saveExpense()
                         onDone()
                     }
