@@ -34,6 +34,7 @@ data class AddEditRecurringUiState(
         get() = RecurringValidator.validate(name, amount, hasTrial, trialEndDate, LocalDate.now())
     val canSave: Boolean
         get() = errors.isValid
+
 }
 
 class AddEditRecurringViewModel(
@@ -96,4 +97,5 @@ class AddEditRecurringViewModel(
         val payment = repository.getRecurring(id).first()
         repository.deleteRecurring(payment)
     }
+
 }

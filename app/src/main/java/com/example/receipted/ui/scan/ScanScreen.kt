@@ -1,9 +1,9 @@
 package com.example.receipted.ui.scan
 
 import android.Manifest
-import androidx.compose.ui.semantics.contentDescription
 import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -18,11 +18,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -40,9 +42,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -140,49 +145,19 @@ private fun CameraContent(onPhotoUsed: (String) -> Unit) {
     val photoPath = capturedPath
     if (photoPath == null) {
         // --- live camera ---
-        Column(modifier = Modifier.fillMaxSize().background(scanBackground)) {
+        // portrait: camera on top, button underneath. landscape: camera on the left, button on the right
+        val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val onCapture = { takePhoto(context, cameraController, onSaved = { path -> capturedPath = path }) }
 
-            // camera preview with the two sensor chips on top
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                AndroidView(
-                    factory = { viewContext ->
-                        PreviewView(viewContext).apply {
-                            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
-                            controller = cameraController
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize()
-                )
-
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    SensorChip(text = lightText(readings, tooDark), highlight = tooDark)
-                    SensorChip(text = steadyText(readings), highlight = false)
-                }
+        if (isLandscape) {
+            Row(modifier = Modifier.fillMaxSize().background(scanBackground)) {
+                CameraPreview(cameraController, readings, tooDark, Modifier.weight(1f).fillMaxHeight())
+                CaptureControls(canCapture, onCapture, Modifier.width(200.dp).fillMaxHeight())
             }
-
-            // dark bar with the round capture button
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(170.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                CaptureButton(
-                    enabled = canCapture,
-                    onClick = { takePhoto(context, cameraController, onSaved = { path -> capturedPath = path }) }
-                )
-                Text(
-                    text = if (canCapture) "Tap to capture" else "Capture unlocks when the phone is steady",
-                    color = Color(0xFFC9D1D1),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = 12.dp)
-                )
+        } else {
+            Column(modifier = Modifier.fillMaxSize().background(scanBackground)) {
+                CameraPreview(cameraController, readings, tooDark, Modifier.weight(1f).fillMaxWidth())
+                CaptureControls(canCapture, onCapture, Modifier.fillMaxWidth().height(170.dp))
             }
         }
     } else {
@@ -304,4 +279,53 @@ private fun CaptureButton(enabled: Boolean, onClick: () -> Unit) {
             .clickable(enabled = enabled) { onClick() }
             .semantics { contentDescription = if (enabled) "Capture" else "Capture, locked until the phone is steady" }
     )
+}
+
+// camera preview with the two sensor chips on top
+@Composable
+private fun CameraPreview(
+    cameraController: LifecycleCameraController,
+    readings: SensorReadings,
+    tooDark: Boolean,
+    modifier: Modifier
+) {
+    Box(modifier = modifier.clipToBounds()) {
+        AndroidView(
+            factory = { viewContext ->
+                PreviewView(viewContext).apply {
+                    implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+                    controller = cameraController
+                }
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            SensorChip(text = lightText(readings, tooDark), highlight = tooDark)
+            SensorChip(text = steadyText(readings), highlight = false)
+        }
+    }
+}
+
+// the round capture button with the hint underneath
+@Composable
+private fun CaptureControls(canCapture: Boolean, onCapture: () -> Unit, modifier: Modifier) {
+    Column(
+        modifier = modifier.padding(horizontal = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        CaptureButton(enabled = canCapture, onClick = onCapture)
+        Text(
+            text = if (canCapture) "Tap to capture" else "Capture unlocks when the phone is steady",
+            color = Color(0xFFC9D1D1),
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 12.dp)
+        )
+    }
 }

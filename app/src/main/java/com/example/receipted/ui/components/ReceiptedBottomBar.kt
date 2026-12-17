@@ -7,6 +7,8 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -40,6 +42,24 @@ fun ReceiptedBottomBar(
                 icon = { Icon(tab.icon, contentDescription = null) },
                 label = { Text(tab.label) },
                 modifier = Modifier.testTag("tab_${tab.label}")   // so ui tests can find each tab
+            )
+        }
+    }
+}
+
+// the same three tabs as a rail down the left side, used in landscape where height is short
+@Composable
+fun ReceiptedNavRail(
+    currentRoute: String?,
+    onTabClick: (ReceiptedScreen) -> Unit
+) {
+    NavigationRail {
+        tabs.forEach { tab ->
+            NavigationRailItem(
+                selected = currentRoute == tab.screen.name,
+                onClick = { onTabClick(tab.screen) },
+                icon = { Icon(tab.icon, contentDescription = null) },
+                label = { Text(tab.label) }
             )
         }
     }

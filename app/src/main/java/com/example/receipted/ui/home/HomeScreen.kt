@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -86,7 +87,12 @@ fun HomeScreen(
                 }
             }
             // this month's spending against the total of all budgets
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(
+                colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
                         text = "${uiState.month.format(monthNameFormat)} · spent so far",
@@ -153,7 +159,7 @@ private fun BudgetBar(budget: CategoryBudget, onClick: () -> Unit) {
     val barColour = when {
         isOver -> MaterialTheme.colorScheme.error
         percent >= 80 -> amberColour
-        else -> MaterialTheme.colorScheme.primary
+        else -> categoryColor(budget.colourIndex)
     }
     val percentText = if (isOver) "$percent% · Over" else "$percent%"
 
@@ -204,10 +210,12 @@ private fun ComingUpRow(item: ComingUpItem, today: LocalDate, onClick: () -> Uni
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        // overdue in red so it stands out, everything else in the quieter grey
+        val isOverdue = item.date.isBefore(today)
         Text(
             StatusCalculator.inDaysText(item.date, today),
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
