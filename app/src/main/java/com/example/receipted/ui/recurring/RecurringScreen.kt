@@ -37,6 +37,7 @@ import com.example.receipted.logic.ExpenseValidator
 import com.example.receipted.logic.StatusCalculator
 import com.example.receipted.ui.AppViewModelProvider
 import java.time.LocalDate
+import com.example.receipted.ui.theme.dueColour
 
 @Composable
 fun RecurringScreen(
@@ -133,16 +134,19 @@ private fun RecurringRow(payment: RecurringPayment, today: LocalDate, onClick: (
                 .clickable { onClick() }
         ) {
             Text(payment.name, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = "€${ExpenseValidator.centsToText(payment.amountCents)} · ${payment.cycle.name} · ${
-                    StatusCalculator.dueText(
-                        dueDate,
-                        today
-                    )
-                }",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            // amount and cycle in grey, then when it's due: red if overdue, amber if due in the next 3 days
+            Row {
+                Text(
+                    text = "€${ExpenseValidator.centsToText(payment.amountCents)} · ${payment.cycle.name} · ",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = StatusCalculator.dueText(dueDate, today),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = dueColour(dueDate, today)
+                )
+            }
             if (trialText != null) {
                 Surface(
                     color = MaterialTheme.colorScheme.tertiaryContainer,

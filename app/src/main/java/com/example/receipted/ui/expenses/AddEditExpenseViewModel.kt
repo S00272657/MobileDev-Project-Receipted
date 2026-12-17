@@ -29,6 +29,8 @@ data class AddEditExpenseUiState(
     val warrantyEndDate: LocalDate? = null,
     val categories: List<Category> = emptyList(),   // for the dropdown
     val hasChanges: Boolean = false,                  // user has typed something
+    val titleTouched: Boolean = false,                // user has typed in the title, so its error can show
+    val amountTouched: Boolean = false,               // same for the amount
     val photoPaths: List<String> = emptyList(),      // new photos taken on this visit, saved with the expense
     val savedPhotos: List<ReceiptPhoto> = emptyList(),     // already in the database (when editing)
     val removedPhotos: List<ReceiptPhoto> = emptyList(),   // saved photos the user removed; deleted on Save
@@ -91,8 +93,8 @@ class AddEditExpenseViewModel(
         _uiState.update { it.copy(photoPaths = it.photoPaths - path, hasChanges = true) }
     }
 
-    fun updateTitle(value: String) = _uiState.update { it.copy(title = value, hasChanges = true) }
-    fun updateAmount(value: String) = _uiState.update { it.copy(amount = value, hasChanges = true) }
+    fun updateTitle(value: String) = _uiState.update { it.copy(title = value, titleTouched = true, hasChanges = true) }
+    fun updateAmount(value: String) = _uiState.update { it.copy(amount = value, amountTouched = true, hasChanges = true) }
     fun updateCategory(id: Int) = _uiState.update { it.copy(categoryId = id, hasChanges = true) }
     fun updateDate(value: LocalDate) = _uiState.update { it.copy(date = value, hasChanges = true) }
     fun updateNote(value: String) = _uiState.update { it.copy(note = value, hasChanges = true) }

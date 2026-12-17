@@ -57,8 +57,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil3.compose.AsyncImage
 import com.example.receipted.logic.SensorLogic
 import java.io.File
+import androidx.compose.material3.ButtonDefaults
 
-private val scanBackground = Color(0xFF141717)    // dark bar under the camera
+val scanBackground = Color(0xFF141717)    // dark bar under the camera
 private val warningText = Color(0xFFFFD27A)       // amber text for too dark
 @Composable
 fun ScanScreen(onPhotoUsed: (String) -> Unit) {
@@ -178,6 +179,7 @@ private fun CameraContent(onPhotoUsed: (String) -> Unit) {
                         File(photoPath).delete()     // throw this photo away
                         capturedPath = null          // back to the live camera
                     },
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),   // white so it shows on the dark background
                     modifier = Modifier.weight(1f)
                 ) { Text("Retake") }
                 Button(onClick = { onPhotoUsed(photoPath) }, modifier = Modifier.weight(1f)) {
@@ -204,7 +206,7 @@ private fun PermissionDenied(onTryAgain: () -> Unit) {
         Text(
             "If you chose \"Don't allow\" twice, Android stops asking. Turn it on in Settings > Apps > Receipted > Permissions.",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = Color.White.copy(alpha = 0.7f),     // soft white on the dark background
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 8.dp)
         )

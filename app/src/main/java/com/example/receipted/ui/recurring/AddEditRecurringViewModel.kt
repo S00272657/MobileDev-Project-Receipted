@@ -28,7 +28,9 @@ data class AddEditRecurringUiState(
     val hasTrial: Boolean = false,
     val trialEndDate: LocalDate = LocalDate.now(),
     val isEditing: Boolean = false,       // shows the Delete button
-    val hasChanges: Boolean = false
+    val hasChanges: Boolean = false,
+    val nameTouched: Boolean = false,       // user has typed in the name, so its error can show
+    val amountTouched: Boolean = false      // same for the amount
 ) {
     val errors: RecurringErrors
         get() = RecurringValidator.validate(name, amount, hasTrial, trialEndDate, LocalDate.now())
@@ -68,8 +70,8 @@ class AddEditRecurringViewModel(
         }
     }
 
-    fun updateName(value: String) = _uiState.update { it.copy(name = value, hasChanges = true) }
-    fun updateAmount(value: String) = _uiState.update { it.copy(amount = value, hasChanges = true) }
+    fun updateName(value: String) = _uiState.update { it.copy(name = value, nameTouched = true, hasChanges = true) }
+    fun updateAmount(value: String) = _uiState.update { it.copy(amount = value, amountTouched = true, hasChanges = true) }
     fun updateType(value: RecurringType) = _uiState.update { it.copy(type = value, hasChanges = true) }
     fun updateCycle(value: BillingCycle) = _uiState.update { it.copy(cycle = value, hasChanges = true) }
     fun updateDueDate(value: LocalDate) = _uiState.update { it.copy(nextDueDate = value, hasChanges = true) }

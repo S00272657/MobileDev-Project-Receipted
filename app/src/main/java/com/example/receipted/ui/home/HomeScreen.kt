@@ -39,9 +39,10 @@ import com.example.receipted.ui.components.PhotoThumbnail
 import com.example.receipted.ui.theme.categoryColor
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import com.example.receipted.ui.theme.amberColour
+import com.example.receipted.ui.theme.dueColour
 
 private val monthNameFormat = DateTimeFormatter.ofPattern("MMMM")
-private val amberColour = Color(0xFFD98E04)    // the warning colour from the wireframe
 
 @Composable
 fun HomeScreen(
@@ -153,7 +154,7 @@ private fun BudgetBar(budget: CategoryBudget, onClick: () -> Unit) {
     val barColour = when {
         isOver -> MaterialTheme.colorScheme.error
         percent >= 80 -> amberColour
-        else -> categoryColor(budget.colourIndex)
+        else -> MaterialTheme.colorScheme.primary
     }
     val percentText = if (isOver) "$percent% · Over" else "$percent%"
 
@@ -204,12 +205,11 @@ private fun ComingUpRow(item: ComingUpItem, today: LocalDate, onClick: () -> Uni
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        // overdue in red so it stands out, everything else in the quieter grey
-        val isOverdue = item.date.isBefore(today)
+        // red when overdue, amber when due in the next 3 days, grey otherwise
         Text(
             StatusCalculator.inDaysText(item.date, today),
             style = MaterialTheme.typography.labelLarge,
-            color = if (isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+            color = dueColour(item.date, today)
         )
     }
 }

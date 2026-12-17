@@ -53,6 +53,10 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.Close
 
 private val detailDateFormat = DateTimeFormatter.ofPattern("d MMM yyyy")
 
@@ -193,15 +197,30 @@ fun ExpenseDetailsScreen(
     // full-size photo; tap it or outside it to close
     val pathToShow = fullSizePath
     if (pathToShow != null) {
-        Dialog(onDismissRequest = { fullSizePath = null }) {
-            AsyncImage(
-                model = File(pathToShow),
-                contentDescription = "Receipt photo, full size",
-                contentScale = ContentScale.Fit,
+        // full screen with a dark background behind the photo. tap anywhere or the X to close
+        Dialog(
+            onDismissRequest = { fullSizePath = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false)    // let it fill the whole screen
+        ) {
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.9f))
                     .clickable { fullSizePath = null }
-            )
+            ) {
+                AsyncImage(
+                    model = File(pathToShow),
+                    contentDescription = "Receipt photo, full size",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize().padding(16.dp)
+                )
+                IconButton(
+                    onClick = { fullSizePath = null },
+                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+                ) {
+                    Icon(Icons.Filled.Close, contentDescription = "Close", tint = Color.White)
+                }
+            }
         }
     }
 }

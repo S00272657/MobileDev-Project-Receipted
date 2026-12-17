@@ -57,9 +57,9 @@ fun AddEditRecurringScreen(
     // back button / arrow ask first if there are unsaved changes
     BackHandler(enabled = uiState.hasChanges) { showDiscardDialog = true }
 
-    // only show errors once the user has started filling the form in
-    val nameError = if (uiState.hasChanges) errors.name else null
-    val amountError = if (uiState.hasChanges) errors.amount else null
+    // only show a field's error once the user has typed in that field, so the form doesn't go red before they get to it
+    val nameError = if (uiState.nameTouched) errors.name else null
+    val amountError = if (uiState.amountTouched) errors.amount else null
 
     Column(
         modifier = Modifier

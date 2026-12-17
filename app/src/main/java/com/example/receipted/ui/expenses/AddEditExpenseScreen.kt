@@ -63,10 +63,10 @@ fun AddEditExpenseScreen(
     // back button (and the top bar arrow) ask first if there are unsaved changes
     BackHandler(enabled = uiState.hasChanges) { showDiscardDialog = true }
 
-    // only show errors once the user has started filling the form in
-    val titleError = if (uiState.hasChanges) errors.title else null
-    val amountError = if (uiState.hasChanges) errors.amount else null
-    val categoryError = if (uiState.hasChanges) errors.category else null
+    // only show a field's error once the user has typed in that field, so the form doesn't go red before they get to it.
+    // category has no error message: it can only be picked from the list, and Save stays off until one is picked
+    val titleError = if (uiState.titleTouched) errors.title else null
+    val amountError = if (uiState.amountTouched) errors.amount else null
 
     Column(
         modifier = Modifier
@@ -99,7 +99,6 @@ fun AddEditExpenseScreen(
             categories = uiState.categories,
             selectedId = uiState.categoryId,
             onSelect = viewModel::updateCategory,
-            errorText = categoryError,
             modifier = Modifier.fillMaxWidth()
         )
         DatePickerField(

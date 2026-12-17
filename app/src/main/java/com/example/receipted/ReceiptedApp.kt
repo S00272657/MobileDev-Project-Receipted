@@ -7,11 +7,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
@@ -31,6 +33,7 @@ import com.example.receipted.ui.home.HomeScreen
 import com.example.receipted.ui.recurring.AddEditRecurringScreen
 import com.example.receipted.ui.recurring.RecurringScreen
 import com.example.receipted.ui.scan.ScanScreen
+import com.example.receipted.ui.scan.scanBackground
 import com.example.receipted.ui.settings.SettingsScreen
 import com.example.receipted.work.ReminderNotifications
 
@@ -83,7 +86,12 @@ fun ReceiptedApp(navController: NavHostController = rememberNavController()) {
         }
     }
 
+    val onScan = currentScreen == ReceiptedScreen.Scan
+
     Scaffold(
+        // the scan screen is dark all over, including the edges around the camera
+        containerColor = if (onScan) scanBackground else MaterialTheme.colorScheme.background,
+        contentColor = if (onScan) Color.White else MaterialTheme.colorScheme.onBackground,
         topBar = {
             ReceiptedTopBar(
                 title = currentScreen.title,
