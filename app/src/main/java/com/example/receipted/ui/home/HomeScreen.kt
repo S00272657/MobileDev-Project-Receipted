@@ -17,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -60,7 +59,7 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, bottom = 88.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),   // top gap so the first item isn't stuck to the top bar
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // the last 5 receipt photos; tap one to open its expense
@@ -87,12 +86,7 @@ fun HomeScreen(
                 }
             }
             // this month's spending against the total of all budgets
-            Card(
-                colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
                         text = "${uiState.month.format(monthNameFormat)} · spent so far",
