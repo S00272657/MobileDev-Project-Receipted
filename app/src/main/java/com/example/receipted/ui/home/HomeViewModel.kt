@@ -135,12 +135,29 @@ class HomeViewModel(repository: ReceiptedRepository) : ViewModel() {
         }
     }
 
-    // bills due next, trials ending this week and warranties ending this month, soonest first
+    // trials ending this week, the next 3 bills or subscriptions due, and warranties ending this month, soonest first
     private fun buildComingUp(today: LocalDate): List<ComingUpItem> {
         val items = mutableListOf<ComingUpItem>()
 
-        // the next 3 bills or subscriptions due
-        val nextThree = allRecurring.sortedBy { it.nextDueDate }.take(3)
+        // free trials ending in the next 7 days, remembering which ones so they don't show twice
+        val trialIds = mutableListOf<Int>()
+        for (payment in allRecurring) {
+            if (payment.trialEndDate != null) {
+                val trialEnd = LocalDate.ofEpochDay(payment.trialEndDate)
+                if (!trialEnd.isBefore(today) && !trialEnd.isAfter(today.plusDays(7))) {
+                    items.add(
+                        ComingUpItem(payment.name, "Free trial ends", trialEnd, payment.id, isRecurring = true, kind = ComingUpKind.Trial)
+                    )
+                    trialIds.add(payment.id)
+                }
+            }
+        }
+
+        // the next 3 bills or subscriptions due, skipping any already shown as a trial ending
+        val nextThree = allRecurring
+            .filter { it.id !in trialIds }
+            .sortedBy { it.nextDueDate }
+            .take(3)
         for (payment in nextThree) {
             val typeName = if (payment.type == RecurringType.Bill) "Bill" else "Subscription"
             items.add(
@@ -153,19 +170,6 @@ class HomeViewModel(repository: ReceiptedRepository) : ViewModel() {
                     kind = if (payment.type == RecurringType.Bill) ComingUpKind.Bill else ComingUpKind.Subscription
                 )
             )
-        }
-
-        // free trials ending in the next 7 days
-        for (payment in allRecurring) {
-            if (payment.trialEndDate != null) {
-                val trialEnd = LocalDate.ofEpochDay(payment.trialEndDate)
-                if (!trialEnd.isBefore(today) && !trialEnd.isAfter(today.plusDays(7))) {
-                    items.add(
-                        ComingUpItem(
-                            payment.name, "Free trial ends", trialEnd, payment.id, isRecurring = true, kind = ComingUpKind.Trial)
-                    )
-                }
-            }
         }
 
         // warranties ending in the next 30 days

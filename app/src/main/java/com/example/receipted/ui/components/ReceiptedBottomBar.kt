@@ -1,5 +1,9 @@
 package com.example.receipted.ui.components
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.DateRange
@@ -14,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import com.example.receipted.ReceiptedScreen
 
 private data class BottomTab(
@@ -53,7 +58,13 @@ fun ReceiptedNavRail(
     currentRoute: String?,
     onTabClick: (ReceiptedScreen) -> Unit
 ) {
-    NavigationRail {
+    // 64dp wide instead of the default 80dp, so the icons sit a little further left and the screen gets more room.
+    NavigationRail(
+        modifier = Modifier.width(64.dp),
+        windowInsets = WindowInsets(0, 0, 0, 0)
+    ) {
+        // small gap so the first tab isn't right up against the top bar
+        Spacer(modifier = Modifier.height(8.dp))
         tabs.forEach { tab ->
             NavigationRailItem(
                 selected = currentRoute == tab.screen.name,

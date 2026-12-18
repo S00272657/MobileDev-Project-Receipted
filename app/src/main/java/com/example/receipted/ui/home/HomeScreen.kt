@@ -1,5 +1,6 @@
 package com.example.receipted.ui.home
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -16,6 +17,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -28,25 +33,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.receipted.R
 import com.example.receipted.logic.BudgetCalculator
 import com.example.receipted.logic.ExpenseValidator
 import com.example.receipted.logic.StatusCalculator
 import com.example.receipted.ui.AppViewModelProvider
 import com.example.receipted.ui.components.PhotoThumbnail
+import com.example.receipted.ui.theme.amberColour
 import com.example.receipted.ui.theme.categoryColor
+import com.example.receipted.ui.theme.dueColour
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import com.example.receipted.ui.theme.amberColour
-import com.example.receipted.ui.theme.dueColour
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.ui.res.painterResource
-import com.example.receipted.R
 
 private val monthNameFormat = DateTimeFormatter.ofPattern("MMMM")
 
@@ -61,103 +62,51 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsState()
     val today = LocalDate.now()
 
+    // landscape splits the screen into two columns, like the landscape wireframe
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
     Box(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),   // top gap so the first item isn't stuck to the top bar
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // the last 5 receipt photos; tap one to open its expense. if there are none, a card explains the feature
-            Text("Recent receipts", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-            if (uiState.recentReceipts.isEmpty()) {
-                // no photos yet: a small card that points to the feature, tap it to add an expense
-                Card(onClick = onAddClick, modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.ic_receipt),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            "No receipts yet. Tap to add an expense and scan its receipt.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            } else {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+        if (isLandscape) {
+            Row(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp)
+            ) {
+                // left: recent receipts and this month's total
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(top = 16.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    for (receipt in uiState.recentReceipts) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            PhotoThumbnail(
-                                path = receipt.photoPath,
-                                modifier = Modifier.size(width = 72.dp, height = 80.dp),
-                                onClick = { onExpenseClick(receipt.expenseId) }
-                            )
-                            Text(
-                                "€" + ExpenseValidator.centsToText(receipt.amountCents),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                    RecentReceiptsSection(uiState.recentReceipts, onAddClick, onExpenseClick)
+                    MonthCard(uiState)
+                    ComingUpSection(uiState.comingUp, today, onRecurringClick, onExpenseClick)
+
+                }
+                // right: budgets and coming up
+                Column(
+                    modifier = Modifier
+                        .weight(1.2f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(top = 16.dp, bottom = 88.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    BudgetsSection(uiState.budgets, onCategoryClick)
                 }
             }
-            // this month's spending against the total of all budgets
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "${uiState.month.format(monthNameFormat)} · spent so far",
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = "€" + ExpenseValidator.centsToText(uiState.spentCents),
-                            style = MaterialTheme.typography.headlineSmall,
-                            modifier = Modifier.alignByBaseline()
-                        )
-                        Text(
-                            text = "of €${uiState.budgetCents / 100} budget",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.alignByBaseline()
-                        )
-                    }
-                }
-            }
-
-            // one bar per category. section headings are teal so the screen has some colour
-            Text("Budgets", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-            for (budget in uiState.budgets) {
-                BudgetBar(budget = budget, onClick = { onCategoryClick(budget.categoryId) })
-            }
-
-            // bills, trials and warranties coming up
-            Text("Coming up", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-            if (uiState.comingUp.isEmpty()) {
-                Text(
-                    "Nothing due soon.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            for (item in uiState.comingUp) {
-                ComingUpRow(
-                    item = item,
-                    today = today,
-                    onClick = {
-                        if (item.isRecurring) onRecurringClick(item.id) else onExpenseClick(item.id)
-                    }
-                )
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),   // top gap so the first item isn't stuck to the top bar
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                RecentReceiptsSection(uiState.recentReceipts, onAddClick, onExpenseClick)
+                MonthCard(uiState)
+                BudgetsSection(uiState.budgets, onCategoryClick)
+                ComingUpSection(uiState.comingUp, today, onRecurringClick, onExpenseClick)
             }
         }
 
@@ -167,6 +116,110 @@ fun HomeScreen(
         ) {
             Icon(Icons.Filled.Add, contentDescription = "Add expense")
         }
+    }
+}
+
+// recent receipt photos (tap one to open its expense), or a card pointing to scanning if there are none
+@Composable
+private fun RecentReceiptsSection(receipts: List<RecentReceipt>, onAddClick: () -> Unit, onExpenseClick: (Int) -> Unit) {
+    Text("Recent receipts", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+    if (receipts.isEmpty()) {
+        // no photos yet: a small card that points to the feature, tap it to add an expense
+        Card(onClick = onAddClick, modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_receipt),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    "No receipts yet. Tap to add an expense and scan its receipt.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    } else {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            for (receipt in receipts) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    PhotoThumbnail(
+                        path = receipt.photoPath,
+                        modifier = Modifier.size(width = 72.dp, height = 80.dp),
+                        onClick = { onExpenseClick(receipt.expenseId) }
+                    )
+                    Text(
+                        "€" + ExpenseValidator.centsToText(receipt.amountCents),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+// this month's spending against the total of all budgets
+@Composable
+private fun MonthCard(uiState: HomeUiState) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "${uiState.month.format(monthNameFormat)} · spent so far",
+                style = MaterialTheme.typography.labelMedium
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "€" + ExpenseValidator.centsToText(uiState.spentCents),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.alignByBaseline()
+                )
+                Text(
+                    text = "of €${uiState.budgetCents / 100} budget",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.alignByBaseline()
+                )
+            }
+        }
+    }
+}
+
+// heading and one bar per category
+@Composable
+private fun BudgetsSection(budgets: List<CategoryBudget>, onCategoryClick: (Int) -> Unit) {
+    Text("Budgets", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+    for (budget in budgets) {
+        BudgetBar(budget = budget, onClick = { onCategoryClick(budget.categoryId) })
+    }
+}
+
+// heading and the bills, trials and warranties coming up
+@Composable
+private fun ComingUpSection(items: List<ComingUpItem>, today: LocalDate, onRecurringClick: (Int) -> Unit, onExpenseClick: (Int) -> Unit) {
+    Text("Coming up", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+    if (items.isEmpty()) {
+        Text(
+            "Nothing due soon.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+    for (item in items) {
+        ComingUpRow(
+            item = item,
+            today = today,
+            onClick = {
+                if (item.isRecurring) onRecurringClick(item.id) else onExpenseClick(item.id)
+            }
+        )
     }
 }
 
