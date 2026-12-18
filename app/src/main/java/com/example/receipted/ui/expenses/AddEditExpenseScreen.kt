@@ -89,15 +89,14 @@ fun AddEditExpenseScreen(
             modifier = Modifier.fillMaxSize().padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            // left: the form fields and the buttons
+            // left: the form fields
             Column(
                 modifier = Modifier.weight(1.4f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 ExpenseFields(uiState, titleError, amountError, viewModel)
-                SaveCancelButtons(uiState.canSave, onCancel, onSave)
             }
-            // right: the receipt photos
+            // right: the receipt photos, then cancel and save
             Column(
                 modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -105,7 +104,6 @@ fun AddEditExpenseScreen(
                 Text("Receipts", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 ReceiptPhotos(uiState, onScanClick, viewModel)
                 SaveCancelButtons(uiState.canSave, onCancel, onSave)
-
             }
         }
     } else {
@@ -118,6 +116,7 @@ fun AddEditExpenseScreen(
         ) {
             ExpenseFields(uiState, titleError, amountError, viewModel)
             ReceiptPhotos(uiState, onScanClick, viewModel)
+            SaveCancelButtons(uiState.canSave, onCancel, onSave)
         }
     }
 

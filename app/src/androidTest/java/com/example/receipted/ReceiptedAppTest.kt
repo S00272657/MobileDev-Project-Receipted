@@ -10,6 +10,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import android.Manifest
+import androidx.test.rule.GrantPermissionRule
 import org.junit.Rule
 import org.junit.Test
 import androidx.compose.ui.test.performTextClearance
@@ -17,7 +19,11 @@ import androidx.compose.ui.test.performTextClearance
 // runs the real app on the emulator and taps through it like a user would
 class ReceiptedAppTest {
 
-    @get:Rule
+    // allow notifications before the app starts, so android's permission popup doesn't cover the app during a test
+    @get:Rule(order = 0)
+    val notificationPermission: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
+
+    @get:Rule(order = 1)
     val composeTestRule = createAndroidComposeRule<MainActivity>()
 
     // --- navigation ---
